@@ -37,6 +37,7 @@
   },
   "dependencies": {
     "@pixi/canvas-display": "^6.4.2",
+    "@pixi/canvas-graphics": "^6.4.2",
     "@pixi/canvas-prepare": "^6.4.2",
     "@pixi/canvas-renderer": "^6.4.2",
     "@pixi/canvas-sprite": "^6.4.2",

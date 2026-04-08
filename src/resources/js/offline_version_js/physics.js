@@ -286,6 +286,8 @@ class Ball {
     this.punchEffectRadius = 0; // 0x4c // initialized to 0
     /** @type {boolean} is power hit */
     this.isPowerHit = false; // 0x68  // initialized to 0 i.e. false
+    this.path = Array();
+    this.predict = Array();
   }
 }
 
@@ -366,7 +368,6 @@ function physicsEngine(player1, player2, ball, userInputArray) {
   // FUN_00403040
   // FUN_00406020
   // These two functions omitted above maybe participate in graphic drawing for a player
-
   return isBallTouchingGround;
 }
 
@@ -743,6 +744,8 @@ function calculateExpectedLandingPointXFor(ball) {
     yVelocity: ball.yVelocity,
   };
   let loopCounter = 0;
+  ball.path = Array();
+  let one = true;
   while (true) {
     loopCounter++;
 
@@ -760,7 +763,7 @@ function calculateExpectedLandingPointXFor(ball) {
       copyBall.y > NET_PILLAR_TOP_TOP_Y_COORD
     ) {
       // It maybe should be <= NET_PILLAR_TOP_BOTTOM_Y_COORD as in FUN_00402dc0, is it the original game author's mistake?
-      if (copyBall.y < NET_PILLAR_TOP_BOTTOM_Y_COORD) {
+      if (copyBall.y <= NET_PILLAR_TOP_BOTTOM_Y_COORD) {
         if (copyBall.yVelocity > 0) {
           copyBall.yVelocity = -copyBall.yVelocity;
         }
@@ -779,12 +782,102 @@ function calculateExpectedLandingPointXFor(ball) {
       copyBall.y > BALL_TOUCHING_GROUND_Y_COORD ||
       loopCounter >= INFINITE_LOOP_LIMIT
     ) {
+      ball.path.push(Object.assign({}, copyBall));
       break;
     }
     copyBall.x = copyBall.x + copyBall.xVelocity;
     copyBall.yVelocity += 1;
+
+    if (one) {
+      copyBall.predict = Array();
+      for (let yDirection = -1; yDirection < 2; yDirection++) {
+        for (let xDirection = 0; xDirection < 2; xDirection++) {
+          calculateExpectedLandingPointXwithpredict(
+            copyBall,
+            xDirection,
+            yDirection
+          );
+        }
+      }
+      one = false;
+    }
+    ball.path.push(Object.assign({}, copyBall));
   }
   ball.expectedLandingPointX = copyBall.x;
+}
+
+function calculateExpectedLandingPointXwithpredict(
+  ball,
+  xDirection,
+  yDirection
+) {
+  const copyBall = {
+    x: ball.x,
+    y: ball.y,
+    xVelocity: ball.xVelocity,
+    yVelocity: ball.yVelocity,
+  };
+  // 調整力道
+
+  const ballAbsYVelocity = Math.abs(copyBall.yVelocity);
+  copyBall.yVelocity = -ballAbsYVelocity;
+
+  if (ballAbsYVelocity < 15) {
+    copyBall.yVelocity = -15;
+  }
+  if (copyBall.x < GROUND_HALF_WIDTH) {
+    copyBall.xVelocity = (Math.abs(xDirection) + 1) * 10;
+  } else {
+    copyBall.xVelocity = -(Math.abs(xDirection) + 1) * 10;
+  }
+  copyBall.yVelocity = Math.abs(copyBall.yVelocity) * yDirection * 2;
+
+  let loopCounter = 0;
+  const tmppath = Array();
+  while (true) {
+    loopCounter++;
+
+    const futureCopyBallX = copyBall.xVelocity + copyBall.x;
+    if (futureCopyBallX < BALL_RADIUS || futureCopyBallX > GROUND_WIDTH) {
+      copyBall.xVelocity = -copyBall.xVelocity;
+    }
+    if (copyBall.y + copyBall.yVelocity < 0) {
+      copyBall.yVelocity = 1;
+    }
+
+    // If copy ball touches net
+    if (
+      Math.abs(copyBall.x - GROUND_HALF_WIDTH) < NET_PILLAR_HALF_WIDTH &&
+      copyBall.y > NET_PILLAR_TOP_TOP_Y_COORD
+    ) {
+      // It maybe should be <= NET_PILLAR_TOP_BOTTOM_Y_COORD as in FUN_00402dc0, is it the original game author's mistake?
+      if (copyBall.y <= NET_PILLAR_TOP_BOTTOM_Y_COORD) {
+        if (copyBall.yVelocity > 0) {
+          copyBall.yVelocity = -copyBall.yVelocity;
+        }
+      } else {
+        if (copyBall.x < GROUND_HALF_WIDTH) {
+          copyBall.xVelocity = -Math.abs(copyBall.xVelocity);
+        } else {
+          copyBall.xVelocity = Math.abs(copyBall.xVelocity);
+        }
+      }
+    }
+
+    copyBall.y = copyBall.y + copyBall.yVelocity;
+    // if copyBall would touch ground
+    if (
+      copyBall.y > BALL_TOUCHING_GROUND_Y_COORD ||
+      loopCounter >= INFINITE_LOOP_LIMIT
+    ) {
+      tmppath.push(Object.assign({}, copyBall));
+      break;
+    }
+    copyBall.x = copyBall.x + copyBall.xVelocity;
+    copyBall.yVelocity += 1;
+    tmppath.push(Object.assign({}, copyBall));
+  }
+  ball.predict.push(tmppath);
 }
 
 /**

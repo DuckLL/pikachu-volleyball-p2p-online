@@ -11,11 +11,17 @@ import { Sprite } from '@pixi/sprite';
 import { Container } from '@pixi/display';
 import { Cloud, Wave, cloudAndWaveEngine } from './cloud_and_wave.js';
 import { ASSETS_PATH } from './assets_path.js';
+import { predict } from '../replay/ui_replay.js';
+import { Graphics } from '@pixi/graphics';
 
 /** @typedef {import('@pixi/loaders').LoaderResource} LoaderResource */
 /** @typedef {import('@pixi/core').Texture} Texture */
 
 const TEXTURES = ASSETS_PATH.TEXTURES;
+const BALL_PATH_STYLE = { width: 3, color: 0x000000, alpha: 0.2 };
+const PREDICT_PATH_COLORS = [
+  0x4b0082, 0x0000ff, 0xffff00, 0x00ff00, 0xff0000, 0xff7f00,
+];
 
 /** @constant @type {number} number of clouds to be rendered */
 const NUM_OF_CLOUDS = 10;
@@ -379,6 +385,27 @@ export class GameView {
 
     this.cloudContainer = makeCloudContainer(textures);
     this.waveContainer = makeWaveContainer(textures);
+    this.line = new Graphics();
+    this.predict = Array.from({ length: 6 }, () => new Graphics());
+
+    // this.shortX = new Graphics();
+    // this.shortX.beginFill(0xff0000);
+    // this.shortX.drawRect(0, 0, 40, 10);
+    // this.shortX.y = 255;
+    // this.farX = new Graphics();
+    // this.farX.beginFill(0x0000ff);
+    // this.farX.drawRect(0, 0, 40, 10);
+    // this.farX.y = 255;
+    // this.exp = new Graphics();
+    // this.exp.beginFill(0x00ff00);
+    // this.exp.drawRect(0, 0, 40, 10);
+    // this.exp.y = 255;
+
+    this.hitbox1 = makeHitbox();
+    this.hitbox2 = makeHitbox();
+    this.polehitbox = makePoleTopHitbox();
+    this.polehitbox2 = makePoleTopHitbox2();
+    this.centerline = makeCenterLine();
 
     // container which include whole display objects
     // Should be careful on addChild order
@@ -395,6 +422,21 @@ export class GameView {
     this.container.addChild(this.ballTrail);
     this.container.addChild(this.ballHyper);
     this.container.addChild(this.ball);
+
+    this.container.addChild(this.line);
+    for (let predictCount = 0; predictCount < 6; predictCount++) {
+      this.container.addChild(this.predict[predictCount]);
+    }
+    // this.container.addChild(this.shortX);
+    // this.container.addChild(this.farX);
+    // this.container.addChild(this.exp);
+
+    this.container.addChild(this.hitbox1);
+    this.container.addChild(this.hitbox2);
+    this.container.addChild(this.polehitbox);
+    this.container.addChild(this.polehitbox2);
+    this.container.addChild(this.centerline);
+
     this.container.addChild(this.punch);
     this.container.addChild(this.scoreBoards[0]);
     this.container.addChild(this.scoreBoards[1]);
@@ -420,6 +462,13 @@ export class GameView {
     this.shadows.forPlayer1.y = 273;
     this.shadows.forPlayer2.y = 273;
     this.shadows.forBall.y = 273;
+
+    this.polehitbox.x = 216;
+    this.polehitbox.y = 176;
+    this.polehitbox2.x = 216;
+    this.polehitbox2.y = 193;
+    this.centerline.x = 216;
+    this.centerline.y = 193;
 
     this.initializeVisibles();
 
@@ -454,6 +503,10 @@ export class GameView {
     }
   }
 
+  // leftside(x) {
+  //   return x < 216;
+  // }
+
   /** @typedef {import("./physics").PikaPhysics} PikaPhysics */
   /**
    * Draw players and ball in the given physics object
@@ -466,6 +519,8 @@ export class GameView {
 
     this.player1.x = player1.x;
     this.player1.y = player1.y;
+    this.hitbox1.x = player1.x;
+    this.hitbox1.y = player1.y;
     if (player1.state === 3 || player1.state === 4) {
       this.player1.scale.x = player1.divingDirection === -1 ? -1 : 1;
     } else {
@@ -475,6 +530,8 @@ export class GameView {
 
     this.player2.x = player2.x;
     this.player2.y = player2.y;
+    this.hitbox2.x = player2.x;
+    this.hitbox2.y = player2.y;
     if (player2.state === 3 || player2.state === 4) {
       this.player2.scale.x = player2.divingDirection === 1 ? 1 : -1;
     } else {
@@ -497,6 +554,32 @@ export class GameView {
     this.ball.y = ball.y;
     this.shadows.forBall.x = ball.x;
     this.ball.gotoAndStop(ball.rotation);
+
+    // this.shortX.x = ball.shortX - 20;
+    // this.farX.x = ball.farX - 20;
+    // this.exp.x = ball.bestDefense - 20;
+    drawPolyline(this.line, [ball, ...ball.path], BALL_PATH_STYLE);
+    // console.log(ball.path);
+
+    // console.log(ball.predict);
+    for (let predictCount = 0; predictCount < 6; predictCount++) {
+      this.predict[predictCount].clear();
+    }
+    for (
+      let predictCount = 0;
+      ball.path.length > 1 && predictCount < 6 && predict;
+      predictCount++
+    ) {
+      const ballpredict = ball.path[1].predict[predictCount];
+      if (ballpredict.length === 0) {
+        continue;
+      }
+      drawPolyline(
+        this.predict[predictCount],
+        [ball.path[0], ...ballpredict],
+        { width: 3, color: PREDICT_PATH_COLORS[predictCount], alpha: 0.5 }
+      );
+    }
 
     // For punch effect, refer FUN_00402ee0
     if (ball.punchEffectRadius > 0) {
@@ -962,5 +1045,52 @@ function getFrameNumberForPlayerAnimatedSprite(state, frameNumber) {
     return 17 + frameNumber;
   } else if (state > 4) {
     return 18 + 5 * (state - 5) + frameNumber;
+  }
+}
+function makeHitbox() {
+  // try to draw a basic box
+  const myGraph = new Graphics();
+  // Move it to the beginning of the line
+  // myGraph.position.set(100, 100);
+
+  // Draw the line (endPoint should be relative to myGraph's position)
+  strokeRect(myGraph, -32, -32, 64, 64, { width: 1, color: 0xffffff });
+  strokeRect(myGraph, -1, -1, 2, 2, { width: 1, color: 0xffffff });
+  return myGraph;
+}
+function makePoleTopHitbox() {
+  const myGraph = new Graphics();
+  strokeRect(myGraph, -25, 0, 50, 16, { width: 1, color: 0xff00ff });
+  return myGraph;
+}
+function makePoleTopHitbox2() {
+  const myGraph = new Graphics();
+  strokeRect(myGraph, -25, 0, 50, 60, { width: 1, color: 0x00ffff });
+  return myGraph;
+}
+function makeCenterLine() {
+  const myGraph = new Graphics();
+  drawPolyline(myGraph, [{ x: 0, y: 0 }, { x: 0, y: 60 }], {
+    width: 1,
+    color: 0x00ffff,
+    alpha: 1,
+  });
+  return myGraph;
+}
+
+function strokeRect(graphics, x, y, width, height, style) {
+  graphics.lineStyle(style);
+  graphics.drawRect(x, y, width, height);
+}
+
+function drawPolyline(graphics, points, style) {
+  graphics.clear();
+  if (points.length < 2) {
+    return;
+  }
+  graphics.lineStyle(style);
+  graphics.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i++) {
+    graphics.lineTo(points[i].x, points[i].y);
   }
 }

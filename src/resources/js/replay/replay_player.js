@@ -8,6 +8,7 @@ import { Loader } from '@pixi/loaders';
 import { SpritesheetLoader } from '@pixi/spritesheet';
 import { Ticker } from '@pixi/ticker';
 import { CanvasRenderer } from '@pixi/canvas-renderer';
+import { CanvasGraphicsRenderer } from '@pixi/canvas-graphics';
 import { CanvasSpriteRenderer } from '@pixi/canvas-sprite';
 import { CanvasPrepare } from '@pixi/canvas-prepare';
 import '@pixi/canvas-display';
@@ -37,6 +38,7 @@ class ReplayPlayer {
     // Reference for how to use CanvasRenderer.registerPlugin:
     // https://github.com/pixijs/pixijs/blob/af3c0c6bb15aeb1049178c972e4a14bb4cabfce4/bundles/pixi.js-legacy/src/index.ts#L13-L19
     CanvasRenderer.registerPlugin('prepare', CanvasPrepare);
+    CanvasRenderer.registerPlugin('graphics', CanvasGraphicsRenderer);
     CanvasRenderer.registerPlugin('sprite', CanvasSpriteRenderer);
     Loader.registerPlugin(SpritesheetLoader);
     settings.RESOLUTION = 2;

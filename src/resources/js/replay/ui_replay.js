@@ -17,6 +17,8 @@ const speedBtnHalfTimes = document.getElementById('speed-btn-half-times');
 const speedBtn1Times = document.getElementById('speed-btn-1-times');
 const speedBtn2Times = document.getElementById('speed-btn-2-times');
 
+export var predict = true;
+
 export function setUpUI() {
   disableReplayScrubberAndBtns();
 
@@ -178,14 +180,14 @@ export function setUpUI() {
   });
 
   const noticeBoxEndOfReplayOKBtn = document.getElementById(
-    'notice-end-of-replay-ok-btn'
+    'notice-end-of-replay-ok-btn',
   );
   noticeBoxEndOfReplayOKBtn.addEventListener('click', () => {
     location.reload();
   });
 
   const noticeBoxFileErrorOKBtn = document.getElementById(
-    'notice-file-open-error-ok-btn'
+    'notice-file-open-error-ok-btn',
   );
   noticeBoxFileErrorOKBtn.addEventListener('click', () => {
     location.reload();
@@ -193,7 +195,7 @@ export function setUpUI() {
 
   const keyboardContainer = document.getElementById('keyboard-container');
   const showKeyboardCheckbox = document.getElementById(
-    'show-keyboard-checkbox'
+    'show-keyboard-checkbox',
   );
   showKeyboardCheckbox.addEventListener('change', () => {
     // @ts-ignore
@@ -216,7 +218,7 @@ export function setUpUI() {
   });
 
   const showNicknamesCheckbox = document.getElementById(
-    'show-nicknames-checkbox'
+    'show-nicknames-checkbox',
   );
   const player1NicknameElem = document.getElementById('player1-nickname');
   const player2NicknameElem = document.getElementById('player2-nickname');
@@ -302,6 +304,21 @@ export function setUpUI() {
       seekForward3Btn.click();
     }
   });
+
+  const turnOnpredictCheckbox = document.getElementById(
+    'turn-on-predict-checkbox',
+  );
+  turnOnpredictCheckbox.addEventListener('change', () => {
+    if (replayPlayer.pikaVolley === null) {
+      return;
+    }
+    // @ts-ignore
+    if (turnOnpredictCheckbox.checked) {
+      predict = true;
+    } else {
+      predict = false;
+    }
+  });
 }
 
 export function adjustFPSInputValue() {
@@ -332,7 +349,7 @@ export function hideNoticeEndOfReplay() {
 
 export function noticeFileOpenError() {
   const noticeBoxFileOpenError = document.getElementById(
-    'notice-file-open-error'
+    'notice-file-open-error',
   );
   noticeBoxFileOpenError.classList.remove('hidden');
 }
